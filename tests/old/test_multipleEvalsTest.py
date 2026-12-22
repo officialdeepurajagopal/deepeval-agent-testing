@@ -9,7 +9,7 @@ sys.path.insert(0, PROJECT_ROOT)
 
 from deepeval.dataset import EvaluationDataset, Golden
 from deepeval.metrics import PromptAlignmentMetric, StepEfficiencyMetric, AnswerRelevancyMetric
-from deepeval.models import AnthropicModel
+from llm_config import make_judge
 from deepeval.tracing import observe
 
 from booking_agent import run_booking_agent as _run_booking_agent
@@ -33,7 +33,7 @@ def build_dataset() -> EvaluationDataset:
 
 def build_metrics() -> list[PromptAlignmentMetric]:
     """Configure the judge and metrics for the evaluation."""
-    judge = AnthropicModel(model="claude-sonnet-4-6")
+    judge = make_judge()
     return [
         PromptAlignmentMetric(
             prompt_instructions=[

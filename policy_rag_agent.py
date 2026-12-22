@@ -6,11 +6,11 @@ in-memory airline policy knowledge base instead of calling fixed lookup function
 
 Architecture:
   - Knowledge base: 9 policy documents held in memory
-  - Retriever: Claude (Sonnet) reads the numbered docs and picks the top-3 most
-    relevant to the query. Anthropic has no embeddings API, so the LLM itself
-    does the ranking — practical for a small knowledge base like this one.
+  - Retriever: Claude reads the numbered docs and picks the top-3 most
+    relevant to the query. The LLM itself does the ranking (no embeddings or
+    vector store) — practical for a small knowledge base like this one.
   - Tool: search_policies(query) — returns the top-3 chunks
-  - LLM: Claude Sonnet answers using only the retrieved chunks
+  - LLM: Claude answers using only the retrieved chunks
   - Instrumentation: DeepEval CallbackHandler + @observe, same 4-line pattern
 
 What's new vs booking_agent.py:
@@ -25,9 +25,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from anthropic import Anthropic
 from langchain_core.tools import tool
-from langchain_anthropic import ChatAnthropic
+from llm_config import MAX_TOKENS, MODEL_NAME, make_chat_model, make_client
 from langchain.agents import create_agent
 
 from deepeval.integrations.langchain import CallbackHandler
@@ -83,10 +82,10 @@ POLICY_DOCS = [
 
 
 # ---------------------------------------------------------------------------
-# Retriever — Claude ranks the documents (Anthropic has no embeddings API).
+# Retriever — Claude ranks the documents (no embeddings needed).
 # ---------------------------------------------------------------------------
-_retriever_client = Anthropic()          # reads ANTHROPIC_API_KEY
-RETRIEVER_MODEL = "claude-sonnet-4-6"
+_retriever_client = make_client()       # reads ANTHROPIC_API_KEY
+RETRIEVER_MODEL = MODEL_NAME
 
 
 def retrieve(query: str, k: int = 3) -> list[str]:
@@ -94,17 +93,14 @@ def retrieve(query: str, k: int = 3) -> list[str]:
     numbered = "\n".join(f"[{i}] {doc}" for i, doc in enumerate(POLICY_DOCS))
     response = _retriever_client.messages.create(
         model=RETRIEVER_MODEL,
-        max_tokens=50,
-        messages=[{
-            "role": "user",
-            "content": (
-                f"Documents:\n{numbered}\n\n"
-                f"Query: {query}\n\n"
-                f"Return the indices of the {k} documents most relevant to the query, "
-                f"most relevant first, as a JSON array of integers (e.g. [4, 0, 7]). "
-                f"Reply with the JSON array only."
-            ),
-        }],
+        max_tokens=MAX_TOKENS,
+        messages=[{"role": "user", "content": (
+            f"Documents:\n{numbered}\n\n"
+            f"Query: {query}\n\n"
+            f"Return the indices of the {k} documents most relevant to the query, "
+            f"most relevant first, as a JSON array of integers (e.g. [4, 0, 7]). "
+            f"Reply with the JSON array only."
+        )}],
     )
     text = "".join(b.text for b in response.content if b.type == "text")
     match = re.search(r"\[[\d,\s]*\]", text)
@@ -133,7 +129,7 @@ def search_policies(query: str) -> str:
 # ---------------------------------------------------------------------------
 # Agent
 # ---------------------------------------------------------------------------
-llm = ChatAnthropic(model="claude-sonnet-4-6")
+llm = make_chat_model()
 
 agent = create_agent(
     model=llm,
@@ -161,7 +157,7 @@ def run_policy_rag_agent(user_input: str) -> str:
         {"messages": [{"role": "user", "content": user_input}]},
         config={"callbacks": [deepeval_callback]},
     )
-    reply = result["messages"][-1].content
+    reply = result["messages"][-1].text   # .text: Claude returns a list of content blocks
 
     # Set clean reply string and retrieved chunks on the trace.
     update_current_trace(

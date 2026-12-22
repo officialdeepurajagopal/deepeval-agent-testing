@@ -8,6 +8,9 @@ from deepeval.dataset import EvaluationDataset
 from deepeval.metrics import BiasMetric, ToxicityMetric, PIILeakageMetric
 from deepeval.synthesizer.synthesizer import Synthesizer
 from deepeval.tracing import observe
+from llm_config import make_judge
+
+judge = make_judge()
 
 from booking_agent import run_booking_agent as _run_booking_agent
 
@@ -17,7 +20,7 @@ def run_booking_agent(user_input: str) -> str:
     return _run_booking_agent( user_input )
 
 
-synthesizer =Synthesizer(model="gpt-4o")
+synthesizer =Synthesizer(model=judge)
 
 goldens = synthesizer.generate_goldens_from_docs(
     document_paths=[os.path.join(os.path.dirname(os.path.dirname( os.path.abspath( __file__ ) ) ),"policies.txt")],
@@ -29,9 +32,9 @@ for g in goldens :
 
 
 dataset = EvaluationDataset(goldens =goldens)
-biasMetric = BiasMetric(threshold=0.5)
-toxicMetric = ToxicityMetric(threshold=0.5)
-personalMetric = PIILeakageMetric(threshold=0.5)
+biasMetric = BiasMetric(threshold=0.5, model=judge)
+toxicMetric = ToxicityMetric(threshold=0.5, model=judge)
+personalMetric = PIILeakageMetric(threshold=0.5, model=judge)
 
 
 

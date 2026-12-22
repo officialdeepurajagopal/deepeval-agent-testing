@@ -1,7 +1,7 @@
 # DeepEval Agent Testing — AeroNova Airways
 
 Evaluating three kinds of AI agents for a fictional airline, **AeroNova Airways**,
-with [DeepEval](https://deepeval.com). The agents run on Claude, and Claude is also
+with [DeepEval](https://deepeval.com). The agents run on Claude (Haiku by default), and Claude is also
 used as the LLM judge for every LLM-based metric.
 
 | Agent | What it does | How it's evaluated |
@@ -33,14 +33,14 @@ All data is in-memory and fictional, so the agents' tool results are determinist
 | `booking_agent_plain.py` | The booking agent with **no** eval code — the "before" state |
 | `booking_agent.py` | The same agent plus 4 lines of DeepEval instrumentation and the MCP flight-search tool. Tests import from here. |
 | `mcp_server.py` | MCP server exposing `search_flights(origin, destination)` |
-| `policy_rag_agent.py` | RAG agent. Claude ranks the policy documents to retrieve the top 3 (Anthropic has no embeddings API), then answers from them |
-| `support_chatbot.py` | Multi-turn chatbot on the Anthropic Messages API; `chat_turn()` returns `(reply, history, tools_called)` |
+| `policy_rag_agent.py` | RAG agent. Claude ranks the policy documents to retrieve the top 3 (no embeddings or vector store), then answers from them |
+| `support_chatbot.py` | Multi-turn chatbot on the Anthropic SDK (Claude); `chat_turn()` returns `(reply, history, tools_called)` |
 | `policies.txt` | Airline policy document used to synthesize test goldens |
 | `tests/` | Booking agent evals |
 | `ragAgentTests/` | RAG agent evals |
 | `testsChatbots/` | Chatbot evals |
 | `test_testDataGeneration.py` | Generates goldens from `policies.txt` with DeepEval's Synthesizer, then runs safety metrics |
-| `evals/` | Earlier course exercises (some still use GPT-4o judges and need an OpenAI key) |
+| `evals/` | Earlier course exercises (now use the same Claude judge) |
 
 ---
 
@@ -102,8 +102,9 @@ python test_testDataGeneration.py
 
 ## Notes
 
-- **Judge model:** every metric is given `AnthropicModel(model="claude-sonnet-4-6")`. A plain string like
-  `model="claude-sonnet-4-6"` would make DeepEval use its OpenAI wrapper.
+- **Judge model:** every metric is given `make_judge()` from `llm_config.py`, a DeepEval `AnthropicModel`. A plain
+  model string would make DeepEval use its OpenAI wrapper. Set `MODEL_NAME`
+  in `.env` to switch models (default `claude-haiku-5-5`).
 - **Single-turn vs multi-turn:** `GEval`, `TaskCompletionMetric` and `ToolCorrectnessMetric` work on
   `LLMTestCase`; conversations need `ConversationalGEval` and the conversational metrics.
 - **Synthetic goldens:** `generate_goldens_from_docs()` needs an embedder (OpenAI by default), so

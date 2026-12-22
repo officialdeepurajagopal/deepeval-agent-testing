@@ -10,7 +10,7 @@ sys.path.insert(0, PROJECT_ROOT)
 from deepeval.contextvars import get_current_golden
 from deepeval.dataset import EvaluationDataset, Golden
 from deepeval.metrics import GEval
-from deepeval.models import AnthropicModel
+from llm_config import make_judge
 from deepeval.test_case import SingleTurnParams
 from deepeval.tracing import observe, update_current_trace
 
@@ -42,7 +42,7 @@ def build_dataset() -> EvaluationDataset:
     )
 
 
-judge = AnthropicModel(model="claude-sonnet-4-6")
+judge = make_judge()
 
 correctness = GEval(
     name="Correctness",

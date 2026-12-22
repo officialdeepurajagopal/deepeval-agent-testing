@@ -2,7 +2,7 @@ import os.path
 
 from deepeval.dataset import EvaluationDataset
 from deepeval.metrics import TaskCompletionMetric, BiasMetric, PIILeakageMetric, ToxicityMetric
-from deepeval.models import AnthropicModel
+from llm_config import make_judge
 from deepeval.synthesizer.synthesizer import Synthesizer
 from deepeval.tracing import observe, update_current_trace
 
@@ -17,14 +17,14 @@ def run_booking_agent(user_input: str) -> str:
     return _run_booking_agent(user_input)
 
 
-judge = AnthropicModel(model="claude-sonnet-4-6")
+judge = make_judge()
 
 
 def load_contexts(path: str) -> list[list[str]]:
     """Split policies.txt into one context per section (sections are blank-line separated).
 
     generate_goldens_from_docs() needs an embedding model to chunk documents, and
-    DeepEval's default embedder is OpenAI. Anthropic has no embeddings API, so we
+    DeepEval's default embedder is OpenAI. To avoid needing an OpenAI key, we
     build the contexts ourselves and use generate_goldens_from_contexts() instead.
     """
     with open(path) as f:

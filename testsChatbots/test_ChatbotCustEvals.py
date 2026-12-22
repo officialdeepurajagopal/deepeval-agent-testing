@@ -9,12 +9,12 @@ sys.path.insert(0, PROJECT_ROOT)
 
 from deepeval.evaluate import evaluate
 from deepeval.metrics import ConversationalGEval
-from deepeval.models import AnthropicModel
+from llm_config import make_judge
 from deepeval.test_case import ConversationalTestCase, MultiTurnParams, ToolCall, Turn
 
 from support_chatbot import chat_turn
 
-judge = AnthropicModel(model="claude-sonnet-4-6")
+judge = make_judge()
 
 # GEval only accepts single-turn LLMTestCase; ConversationalGEval is the
 # multi-turn equivalent for ConversationalTestCase.

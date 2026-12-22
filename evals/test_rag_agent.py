@@ -8,11 +8,13 @@ import sys
 
 sys.path.insert( 0, os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
 from deepeval.contextvars import get_current_golden
-from deepeval.dataset import Golden
 from deepeval.dataset import Golden, EvaluationDataset
 from deepeval.metrics import ContextualPrecisionMetric, ContextualRecallMetric, AnswerRelevancyMetric, \
     FaithfulnessMetric
 from deepeval.tracing import observe, update_current_trace
+from llm_config import make_judge
+
+judge = make_judge()
 
 from policy_rag_agent import run_policy_rag_agent as _run_policy_rag_agent
 
@@ -21,7 +23,7 @@ def run_policy_rag_agent(user_input: str) -> str:
     golden = get_current_golden()
     if golden:
         if golden.expected_output:
-            update_current_trace( expected_output=golden.expected_output )
+            update_current_trace(expected_output=golden.expected_output )
     return _run_policy_rag_agent(user_input)
 
 
@@ -44,25 +46,25 @@ dataset = EvaluationDataset(goldens = [
 
 precisionMetric = ContextualPrecisionMetric(
     threshold=0.7,
-    model = "gpt-4o"
+    model=judge
 
 )
 recallMetric = ContextualRecallMetric(
     threshold=0.7,
-    model="gpt-4o",
+    model=judge,
     include_reason=True
 )
 
 relevancyMetric = AnswerRelevancyMetric(
     threshold=0.7,
-    model="gpt-4o",
+    model=judge,
     include_reason=True
 )
 
 
 faithfulMetric = FaithfulnessMetric(
     threshold=0.7,
-    model="gpt-4o",
+    model=judge,
     include_reason=True
 )
 

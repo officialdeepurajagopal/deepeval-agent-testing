@@ -4,6 +4,9 @@ import sys
 from deepeval.evaluate import evaluate
 from deepeval.metrics import TaskCompletionMetric
 from deepeval.test_case import LLMTestCase
+from llm_config import make_judge
+
+judge = make_judge()
 
 from booking_agent import run_booking_agent
 sys.path.insert( 0, os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
@@ -16,4 +19,4 @@ test_case = LLMTestCase(
 )
 
 evaluate(test_cases = [test_case],
-         metrics= [TaskCompletionMetric(threshold=0.7,model = "gpt-4o")])
+         metrics= [TaskCompletionMetric(threshold=0.7,model=judge)])

@@ -5,6 +5,9 @@ sys.path.insert( 0, os.path.dirname( os.path.dirname( os.path.abspath( __file__ 
 from deepeval.evaluate import evaluate
 from deepeval.metrics import TurnRelevancyMetric, KnowledgeRetentionMetric, ConversationCompletenessMetric
 from deepeval.test_case import ConversationalTestCase, Turn
+from llm_config import make_judge
+
+judge = make_judge()
 
 
 from support_chatbot import chat_turn
@@ -22,9 +25,9 @@ for user_msg in [
        turns.append(Turn(role="user",content=user_msg))
        turns.append(Turn(role="assistant",content=reply))
 
-turnRelevancyMetric = TurnRelevancyMetric(threshold=0.5)
-retentionMetric = KnowledgeRetentionMetric(threshold=0.5)
-completnessMetric = ConversationCompletenessMetric(threshold=0.5)
+turnRelevancyMetric = TurnRelevancyMetric(threshold=0.5, model=judge)
+retentionMetric = KnowledgeRetentionMetric(threshold=0.5, model=judge)
+completnessMetric = ConversationCompletenessMetric(threshold=0.5, model=judge)
 
 test_case = ConversationalTestCase(
     turns = turns

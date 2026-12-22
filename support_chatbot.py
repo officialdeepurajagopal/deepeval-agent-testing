@@ -2,7 +2,7 @@
 support_chatbot.py
 ==================
 A multi-turn airline customer-support chatbot for AeroNova Airways, with tool
-calling, built with Claude (Anthropic Messages API).
+calling, built with Claude (Anthropic SDK).
 
 Tools available (same data as booking_agent_plain.py):
   - get_booking_status(booking_ref)   → flight, route, date, seat and status
@@ -31,10 +31,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from anthropic import Anthropic
+from llm_config import MAX_TOKENS, MODEL_NAME, make_client
 
-client = Anthropic()          # reads ANTHROPIC_API_KEY from the environment
-MODEL = "claude-sonnet-4-6"
+client = make_client()       # reads ANTHROPIC_API_KEY from the environment
+MODEL = MODEL_NAME
 
 # ---------------------------------------------------------------------------
 # In-memory data (same as booking_agent_plain.py)
@@ -67,7 +67,7 @@ BAGGAGE_ALLOWANCES = {
 }
 
 # ---------------------------------------------------------------------------
-# Tool definitions — passed to the Anthropic Messages API
+# Tool definitions — passed to the Claude Messages API as tools
 # ---------------------------------------------------------------------------
 TOOLS = [
     {
@@ -141,6 +141,7 @@ Rules:
 - Remember everything the customer tells you in the current conversation."""
 
 
+
 # ---------------------------------------------------------------------------
 # chat_turn() — one user turn, returns reply + updated history + tools used
 # ---------------------------------------------------------------------------
@@ -163,39 +164,39 @@ def chat_turn(
     while True:
         response = client.messages.create(
             model=MODEL,
-            max_tokens=1024,
-            system=SYSTEM_PROMPT,          # system prompt is a top-level param, not a message
-            messages=history,
+            max_tokens=MAX_TOKENS,
+            system=SYSTEM_PROMPT,
             tools=TOOLS,
+            messages=history,
         )
 
-        # Keep the assistant's full content (text + tool_use blocks) in history,
-        # so the matching tool_result blocks in the next message are valid.
+        # Keep the model's full content (thinking + text + tool_use blocks) in
+        # history, so the matching tool_result blocks in the next message are valid.
         history = history + [{"role": "assistant", "content": response.content}]
 
         # No tool call — final answer
-        if response.stop_reason != "tool_use":
+        tool_uses = [b for b in response.content if b.type == "tool_use"]
+        if response.stop_reason != "tool_use" or not tool_uses:
             reply = "".join(b.text for b in response.content if b.type == "text")
             return reply, history, tools_called
 
         # Execute every tool the model requested; all results go back
-        # together in a single user message, then loop back.
-        tool_results = []
-        for block in response.content:
-            if block.type != "tool_use":
-                continue
-            result = _execute_tool(block.name, block.input)
+        # together in a single message, then loop back.
+        result_blocks = []
+        for call in tool_uses:
+            args = dict(call.input or {})
+            result = _execute_tool(call.name, args)
             tools_called.append({
-                "name":   block.name,
-                "args":   block.input,
+                "name":   call.name,
+                "args":   args,
                 "result": result,
             })
-            tool_results.append({
-                "type":        "tool_result",
-                "tool_use_id": block.id,
-                "content":     result,
+            result_blocks.append({
+                "type": "tool_result",
+                "tool_use_id": call.id,
+                "content": result,
             })
-        history = history + [{"role": "user", "content": tool_results}]
+        history = history + [{"role": "user", "content": result_blocks}]
 
 
 # ---------------------------------------------------------------------------

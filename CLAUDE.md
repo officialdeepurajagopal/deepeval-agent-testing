@@ -23,7 +23,8 @@ echo "$PWD" > .venv/lib/python3.13/site-packages/deepeval_agent_demo.pth   # mak
 
 `.env` (gitignored):
 ```
-ANTHROPIC_API_KEY=sk-ant-...        # agents + judge (Claude Sonnet 4.6)
+ANTHROPIC_API_KEY=...               # agents + judge (Claude; model set in llm_config.py)
+MODEL_NAME=...                      # optional override, default claude-haiku-5-5
 CONFIDENT_API_KEY=confident_us_...  # optional: stream traces to Confident AI
 ```
 
@@ -42,16 +43,17 @@ python test_testDataGeneration.py             # Synthesizer goldens + Bias/PIILe
 ```
 
 Files are scripts (evaluation runs under `if __name__ == "__main__"` or at module level), not pytest tests.
-`evals/` holds older course exercises; several still use `model="gpt-4o"` and need OpenAI credits.
+`evals/` holds older course exercises; they use the same `make_judge()` Claude judge.
 
 ## Agents
 
 | File | Notes |
 |---|---|
-| `booking_agent_plain.py` | LangChain `create_agent` + Claude, tools `get_booking_status`, `get_baggage_allowance`. No eval code. |
+| `llm_config.py` | `MODEL_NAME`, `make_chat_model()` (LangChain `ChatAnthropic`), `make_client()` (Anthropic SDK) and `make_judge()` (one cached DeepEval `AnthropicModel`). Every agent and test takes its model from here. |
+| `booking_agent_plain.py` | LangChain `create_agent` + Claude (`ChatAnthropic`), tools `get_booking_status`, `get_baggage_allowance`. No eval code. |
 | `booking_agent.py` | Same + 4 lines of DeepEval instrumentation + MCP `search_flights` tool. Entry point `run_booking_agent()`. |
-| `policy_rag_agent.py` | Tool `search_policies` → `retrieve()`: Claude Sonnet ranks the 9 docs and returns the top 3 (no embeddings — Anthropic has no embeddings API). Entry point `run_policy_rag_agent()` sets `retrieval_context` on the trace. |
-| `support_chatbot.py` | Anthropic Messages API with a manual tool-use loop. `chat_turn(msg, history)` → `(reply, history, tools_called)`; history holds Anthropic content blocks. |
+| `policy_rag_agent.py` | Tool `search_policies` → `retrieve()`: Claude ranks the 9 docs and returns the top 3 (no embeddings or vector store). Entry point `run_policy_rag_agent()` sets `retrieval_context` on the trace. |
+| `support_chatbot.py` | Anthropic SDK with a manual tool-use loop. `chat_turn(msg, history)` → `(reply, history, tools_called)`; history holds Messages API dicts (assistant content kept as the full block list). |
 
 ## Patterns
 
@@ -65,8 +67,9 @@ fields from the trace, not from the golden.
 
 ## Gotchas
 
-- Pass judges as `AnthropicModel(model="claude-sonnet-4-6")`. A plain model string makes DeepEval use OpenAI.
-- The installed Anthropic SDK / langchain-anthropic reject `temperature` for Claude Sonnet 4.6 — don't pass it.
+- Pass judges as `make_judge()` from `llm_config.py` (a DeepEval `AnthropicModel`). A plain model string makes DeepEval use OpenAI.
+- Read agent replies with `message.text`, not `.content`: Claude returns a list of content blocks.
+- DeepEval 4.3.3 has no price entry for `claude-haiku-5-5`, so the run summary shows `token cost: None`.
 - `GEval`, `TaskCompletionMetric`, `ToolCorrectnessMetric` are single-turn only; use `ConversationalGEval`
   and conversational metrics with `ConversationalTestCase`.
 - `ToolCorrectnessMetric` requires `expected_tools`, so it can't score Synthesizer goldens.
