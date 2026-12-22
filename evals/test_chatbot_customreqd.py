@@ -5,6 +5,9 @@ sys.path.insert( 0, os.path.dirname( os.path.dirname( os.path.abspath( __file__ 
 from deepeval.evaluate import evaluate
 from deepeval.metrics import GEval, ConversationalGEval
 from deepeval.test_case import Turn, ConversationalTestCase, MultiTurnParams
+from llm_config import make_judge
+
+judge = make_judge()
 
 from support_chatbot import chat_turn
 
@@ -27,7 +30,7 @@ correctness = ConversationalGEval(
          "Did the chatbot fully resolve the customer's issue? "
       "It should use tools when needed and provide accurate answers."
     ),
-    model="gpt-4o",
+    model=judge,
     threshold=0.80,
     evaluation_params=[
         MultiTurnParams.ROLE,

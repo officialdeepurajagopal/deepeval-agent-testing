@@ -7,6 +7,9 @@ from deepeval.dataset import EvaluationDataset, Golden
 from deepeval.metrics import GEval
 from deepeval.test_case import SingleTurnParams
 from deepeval.tracing import observe, update_current_trace
+from llm_config import make_judge
+
+judge = make_judge()
 from booking_agent import run_booking_agent as _run_booking_agent
 
 
@@ -27,7 +30,7 @@ correctness = GEval(
         "as the expected output. Minor wording differences are acceptable; "
         "missing or wrong facts are not."
     ),
-    model="gpt-4o",
+    model=judge,
     threshold=0.79,
     evaluation_params=[
         SingleTurnParams.INPUT,

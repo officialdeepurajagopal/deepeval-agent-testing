@@ -1,7 +1,7 @@
 from deepeval.contextvars import get_current_golden
 from deepeval.dataset import EvaluationDataset, Golden
 from deepeval.metrics import ContextualPrecisionMetric, ContextualRecallMetric, FaithfulnessMetric
-from deepeval.models import AnthropicModel
+from llm_config import make_judge
 from deepeval.tracing import observe, update_current_trace
 from policy_rag_agent import run_policy_rag_agent as _run_policy_rag_agent
 
@@ -36,7 +36,7 @@ def build_dataset() -> EvaluationDataset:
         ]
     )
 
-judge = AnthropicModel(model="claude-sonnet-4-6")
+judge = make_judge()
 
 def build_metrics() -> list[ContextualPrecisionMetric]:
     """Configure the judge and metrics for the evaluation."""

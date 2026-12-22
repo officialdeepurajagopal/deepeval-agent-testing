@@ -1,9 +1,8 @@
 deepeval
+anthropic
 langchain
-langchain-openai
 langchain-anthropic
 langgraph
 langchain-core
-openai
 python-dotenv
 langchain-mcp-adapters

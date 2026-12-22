@@ -26,7 +26,7 @@ nest_asyncio.apply()
 
 import sys
 from dotenv import load_dotenv
-from langchain_anthropic import ChatAnthropic
+from llm_config import make_chat_model
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
 load_dotenv()
@@ -35,6 +35,7 @@ from langchain.agents import create_agent
 
 # --- (1) NEW: import DeepEval tracing primitives --------------------------
 from deepeval.integrations.langchain import CallbackHandler
+from deepeval.tracing import observe
 from deepeval.tracing.context import update_current_trace
 
 
@@ -77,6 +78,7 @@ def _normalise_fare_class(fare_class: str) -> str:
 # Same tools as booking_agent_plain.py.
 # ---------------------------------------------------------------------------
 @tool
+@observe(type="tool")
 def get_booking_status(booking_ref: str) -> str:
     """Look up a flight booking by its 6-character booking reference (PNR)."""
     b = BOOKINGS.get(booking_ref.strip().upper())
@@ -91,6 +93,7 @@ def get_booking_status(booking_ref: str) -> str:
 
 
 @tool
+@observe(type="tool")
 def get_baggage_allowance(fare_class: str) -> str:
     """Return the baggage allowance for a fare class (economy, premium economy, business)."""
     allowance = BAGGAGE_ALLOWANCES.get(_normalise_fare_class(fare_class))
@@ -102,7 +105,7 @@ def get_baggage_allowance(fare_class: str) -> str:
 # ---------------------------------------------------------------------------
 # Same agent as booking_agent_plain.py.
 # ---------------------------------------------------------------------------
-llm = ChatAnthropic(model="claude-sonnet-4-6")
+llm = make_chat_model()
 
 # Load one extra tool (search_flights) from the MCP server at startup.
 _mcp_tools = asyncio.run(
@@ -142,7 +145,7 @@ def run_booking_agent(user_input: str) -> str:
         {"messages": [{"role": "user", "content": user_input}]},
         config={"callbacks": [deepeval_callback]},
     ))
-    reply = result["messages"][-1].content
+    reply = result["messages"][-1].text   # .text: Claude returns a list of content blocks
     update_current_trace(output=reply)
     return reply
 

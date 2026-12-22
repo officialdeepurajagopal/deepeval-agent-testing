@@ -9,7 +9,7 @@ sys.path.insert(0, PROJECT_ROOT)
 
 from deepeval.evaluate import evaluate
 from deepeval.metrics import TurnRelevancyMetric, KnowledgeRetentionMetric, ConversationCompletenessMetric, GEval
-from deepeval.models import AnthropicModel
+from llm_config import make_judge
 from deepeval.test_case import ConversationalTestCase, Turn
 
 from support_chatbot import chat_turn
@@ -37,7 +37,7 @@ def run_conversation(user_messages: list[str]) -> ConversationalTestCase:
 
 def build_metrics() -> list[TurnRelevancyMetric]:
     """Configure the judge and metrics for the evaluation."""
-    judge = AnthropicModel(model="claude-sonnet-4-6")
+    judge = make_judge()
     return [TurnRelevancyMetric(threshold=0.7, model=judge),
             KnowledgeRetentionMetric(threshold=0.8, model=judge),
             ConversationCompletenessMetric(threshold=0.8, model=judge)]

@@ -13,7 +13,7 @@ It uses Claude to decide which tool to call and to compose the answer.
 """
 
 from dotenv import load_dotenv
-from langchain_anthropic import ChatAnthropic
+from llm_config import make_chat_model
 
 load_dotenv()
 from langchain_core.tools import tool
@@ -85,7 +85,7 @@ def get_baggage_allowance(fare_class: str) -> str:
 # ---------------------------------------------------------------------------
 # The agent — a LangGraph ReAct agent powered by Claude.
 # ---------------------------------------------------------------------------
-llm = ChatAnthropic(model="claude-sonnet-4-6")
+llm = make_chat_model()
 
 SYSTEM_PROMPT = (
     "You are a friendly booking-support agent for AeroNova Airways. "
@@ -106,7 +106,7 @@ agent = create_agent(
 def run_booking_agent(user_input: str) -> str:
     """Run the agent on a user message and return the final reply."""
     result = agent.invoke({"messages": [{"role": "user", "content": user_input}]})
-    return result["messages"][-1].content
+    return result["messages"][-1].text   # .text: Claude returns a list of content blocks
 
 
 if __name__ == "__main__":

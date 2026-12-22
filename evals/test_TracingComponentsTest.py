@@ -7,6 +7,9 @@ from deepeval.dataset import EvaluationDataset, Golden
 from deepeval.metrics import TaskCompletionMetric, ToolCorrectnessMetric
 from deepeval.test_case import ToolCall
 from deepeval.tracing import observe, update_current_trace
+from llm_config import make_judge
+
+judge = make_judge()
 
 from booking_agent import run_booking_agent as _run_booking_agent
 
@@ -25,9 +28,9 @@ def run_booking_agent(user_input: str) -> str:
 
 
 
-task_completion = TaskCompletionMetric(threshold=0.7,model="gpt-4o")
+task_completion_metric = TaskCompletionMetric(threshold=0.7,model=judge)
 
-tool_correctness = ToolCorrectnessMetric()
+tool_correctness_metric = ToolCorrectnessMetric(model=judge, threshold=0.7)
 
 dataSet = EvaluationDataset(goldens= [
     Golden(input = "What's the status of my booking ANX7Q2?",
@@ -38,6 +41,6 @@ dataSet = EvaluationDataset(goldens= [
 ])
 
 
-for golden in dataSet.evals_iterator(metrics =[task_completion,tool_correctness]):
+for golden in dataSet.evals_iterator(metrics =[task_completion_metric,tool_correctness_metric]):
     run_booking_agent(golden.input)
 
